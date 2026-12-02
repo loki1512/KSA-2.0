@@ -47,7 +47,8 @@ def search_items():
             "price": price,               # selling price shown in billing
             "default_price": i.default_price,
             "max_price": i.max_price,
-            "final_price": i.final_price
+            "final_price": i.final_price,
+            "cost_price": float(i.cost_price) if i.cost_price is not None else None
         })
 
     return jsonify(results)
@@ -194,7 +195,16 @@ def patch_item_price(item_id):
     default_price = data.get("default_price", item.default_price)
     max_price     = data.get("max_price", item.max_price)
     final_price   = data.get("final_price", item.final_price)
+    cost_price    = data.get("cost_price", item.cost_price)
 
+    if not isinstance(default_price, (int, float)) or default_price < 0:
+        return jsonify({"error": "default_price must be a non-negative number"}), 400
+    if max_price is not None and (not isinstance(max_price, (int, float)) or max_price < 0):
+        return jsonify({"error": "max_price must be a non-negative number or blank"}), 400
+    if final_price is not None and (not isinstance(final_price, (int, float)) or final_price < 0):
+        return jsonify({"error": "final_price must be a non-negative number or blank"}), 400
+    if cost_price is not None and (not isinstance(cost_price, (int, float)) or cost_price < 0):
+        return jsonify({"error": "cost_price must be a non-negative number or blank"}), 400
     if max_price is not None and default_price > max_price:
         return jsonify({"error": "default_price cannot exceed max_price"}), 400
 
@@ -204,6 +214,7 @@ def patch_item_price(item_id):
     item.default_price = default_price
     item.max_price     = max_price
     item.final_price   = final_price
+    item.cost_price    = cost_price
 
     db.session.commit()
 
@@ -211,7 +222,8 @@ def patch_item_price(item_id):
         "success": True,
         "default_price": item.default_price,
         "max_price": item.max_price,
-        "final_price": item.final_price
+        "final_price": item.final_price,
+        "cost_price": float(item.cost_price) if item.cost_price is not None else None
     })
 
 

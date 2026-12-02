@@ -9,6 +9,7 @@ let billItems = [];
 let savedBillId = null;
 let selectedCustomerId = null;
 let currentItemMaxPrice = null;
+let selectedCatalogueItem = null;
 let searchDebounceTimer = null;
 let currentFinalPrice = null;
 let modalSearchDebounceTimer = null;
@@ -200,6 +201,8 @@ let activeSuggestionIndex = -1;
 
 function setupSearchListeners() {
   itemNameInput.addEventListener('input', () => {
+    selectedCatalogueItem = null;
+    document.getElementById('updateCataloguePriceBtn').style.display = 'none';
     activeSuggestionIndex = -1;
     clearTimeout(searchDebounceTimer);
     const q = itemNameInput.value.trim();
@@ -308,9 +311,11 @@ function hideSuggestions() {
 }
 
 function selectItem(item) {
+  selectedCatalogueItem = item.id ? item : null;
   itemNameInput.value = item.name;
   priceInput.value    = item.price;
   hideSuggestions();
+  document.getElementById('updateCataloguePriceBtn').style.display = selectedCatalogueItem ? 'inline-flex' : 'none';
 
   // Reset reverse-calc inputs whenever a new item is selected
   resetReverseInputs();
@@ -343,6 +348,8 @@ function selectItem(item) {
 function setupClearBtn() {
   const clearBtn = document.getElementById('clearItemBtn');
   clearBtn.addEventListener('click', () => {
+    selectedCatalogueItem = null;
+    document.getElementById('updateCataloguePriceBtn').style.display = 'none';
     itemNameInput.value = '';
     priceInput.value    = '';
     qtyInput.value      = '';
@@ -526,6 +533,107 @@ async function saveQuickProduct() {
 window.openQuickProductModal = openQuickProductModal;
 window.closeQuickProductModal = closeQuickProductModal;
 window.saveQuickProduct = saveQuickProduct;
+
+function openCataloguePriceModal() {
+  if (!selectedCatalogueItem) {
+    showToast('Select a catalogue item first', 'error');
+    return;
+  }
+
+  document.getElementById('cataloguePriceItemName').textContent = selectedCatalogueItem.name;
+  document.getElementById('catalogueMrp').value = selectedCatalogueItem.max_price ?? priceInput.value;
+  document.getElementById('catalogueDefaultPrice').value = selectedCatalogueItem.default_price ?? '';
+  document.getElementById('catalogueFinalPrice').value = selectedCatalogueItem.final_price ?? '';
+  document.getElementById('catalogueCostPrice').value = selectedCatalogueItem.cost_price ?? '';
+  document.getElementById('cataloguePriceModal').style.display = 'flex';
+  document.getElementById('catalogueMrp').focus();
+}
+
+function closeCataloguePriceModal() {
+  document.getElementById('cataloguePriceModal').style.display = 'none';
+}
+
+async function saveCataloguePrice() {
+  if (!selectedCatalogueItem) {
+    showToast('Select a catalogue item first', 'error');
+    closeCataloguePriceModal();
+    return;
+  }
+
+  const mrp = parseOptionalNumber('catalogueMrp');
+  const defaultPrice = parseOptionalNumber('catalogueDefaultPrice');
+  const finalPrice = parseOptionalNumber('catalogueFinalPrice');
+  const costPrice = parseOptionalNumber('catalogueCostPrice');
+
+  if (mrp === null || mrp < 0) {
+    showToast('Enter a valid MRP', 'error');
+    document.getElementById('catalogueMrp').focus();
+    return;
+  }
+  if (defaultPrice === null || defaultPrice < 0) {
+    showToast('Enter a valid default selling price', 'error');
+    document.getElementById('catalogueDefaultPrice').focus();
+    return;
+  }
+  if (finalPrice !== null && finalPrice < 0) {
+    showToast('Final price cannot be negative', 'error');
+    document.getElementById('catalogueFinalPrice').focus();
+    return;
+  }
+  if (costPrice !== null && costPrice < 0) {
+    showToast('Cost price cannot be negative', 'error');
+    document.getElementById('catalogueCostPrice').focus();
+    return;
+  }
+  if (defaultPrice > mrp || (finalPrice !== null && finalPrice > mrp)) {
+    showToast('Selling prices cannot exceed MRP', 'error');
+    return;
+  }
+
+  const saveBtn = document.getElementById('cataloguePriceSaveBtn');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saving...';
+  try {
+    const res = await fetch(`/api/items/${selectedCatalogueItem.id}/price`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        default_price: defaultPrice,
+        max_price: mrp,
+        final_price: finalPrice,
+        cost_price: costPrice
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error || 'Could not update catalogue prices', 'error');
+      return;
+    }
+
+    selectedCatalogueItem.default_price = defaultPrice;
+    selectedCatalogueItem.max_price = mrp;
+    selectedCatalogueItem.final_price = finalPrice;
+    selectedCatalogueItem.cost_price = costPrice;
+    selectedCatalogueItem.price = mrp;
+    currentItemMaxPrice = mrp;
+    currentFinalPrice = finalPrice;
+    priceInput.value = mrp;
+
+    document.getElementById('maxPriceValue').textContent = `₹${fmtNum(mrp)}`;
+    document.getElementById('maxPriceHint').style.display = mrp ? 'flex' : 'none';
+    document.getElementById('finalPriceValue').textContent = finalPrice === null ? '' : `₹${fmtNum(finalPrice)}`;
+    document.getElementById('finalPriceHint').style.display = finalPrice ? 'flex' : 'none';
+
+    closeCataloguePriceModal();
+    showToast('Catalogue prices updated', 'success');
+  } catch (e) {
+    console.error('Catalogue price update failed', e);
+    showToast('Could not update catalogue prices', 'error');
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Submit & Use New MRP';
+  }
+}
 
 function toggleDiscount() {
   const box  = document.getElementById('discountBox');
@@ -770,6 +878,8 @@ function addItem() {
 }
 
 function resetItemForm() {
+  selectedCatalogueItem = null;
+  document.getElementById('updateCataloguePriceBtn').style.display = 'none';
   itemNameInput.value   = '';
   priceInput.value      = '';
   qtyInput.value        = '';
