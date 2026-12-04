@@ -69,6 +69,16 @@
             <div class="kpi-value">₹ {{ total_payments }}</div>
         </a>
 
+        <a href="/billing" class="kpi-card kpi--cta kpi--wide link-card">
+            <div class="kpi-label">Quick Action</div>
+            <div class="kpi-value">+ Create New Bill</div>
+        </a>
+
+        <button type="button" class="kpi-card kpi--success kpi--wide kpi-action" onclick="openRecordPaymentModal()">
+            <span class="kpi-label">Quick Action</span>
+            <span class="kpi-value">Record Payment</span>
+        </button>
+
         <!-- ── SECTION: Today's Sales ── -->
         <div class="kpi-section-label">Today's Sales</div>
 
@@ -107,11 +117,6 @@
 
         <!-- ── SECTION: Quick Actions & Navigation ── -->
         <div class="kpi-section-label">Navigate &amp; Actions</div>
-
-        <a href="/billing" class="kpi-card kpi--cta kpi--wide link-card">
-            <div class="kpi-label">Quick Action</div>
-            <div class="kpi-value">+ New Bill</div>
-        </a>
 
         <a href="/dashboard/monthly" class="kpi-card kpi--neutral link-card tab-card">
             <div class="kpi-label">View</div>
@@ -291,6 +296,57 @@
 
 </div><!-- /container -->
 
+<div id="recordPaymentModal" class="dashboard-modal-overlay" hidden>
+  <section class="dashboard-modal" role="dialog" aria-modal="true" aria-labelledby="recordPaymentTitle">
+    <header class="dashboard-modal-header">
+      <h2 id="recordPaymentTitle">Record Payment</h2>
+      <button type="button" class="dashboard-modal-close" aria-label="Close" onclick="closeRecordPaymentModal()">×</button>
+    </header>
+    <form id="recordPaymentForm">
+      <div class="dashboard-modal-body">
+        <div class="dashboard-field">
+          <label for="paymentCustomerSearch">Customer</label>
+          <div id="paymentCustomerSearchWrap" class="dashboard-customer-search">
+            <input id="paymentCustomerSearch" type="search" autocomplete="off" placeholder="Search by name, phone, or village">
+            <div id="paymentCustomerSuggestions" class="dashboard-customer-suggestions" hidden></div>
+          </div>
+          <div id="paymentCustomerSelected" class="dashboard-selected-customer" hidden>
+            <span id="paymentCustomerSelectedName"></span>
+            <button type="button" id="clearPaymentCustomer" class="dashboard-clear-customer">Change</button>
+          </div>
+        </div>
+        <div class="dashboard-field-row">
+          <div class="dashboard-field">
+            <label for="paymentAmount">Amount (₹)</label>
+            <input id="paymentAmount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div class="dashboard-field">
+            <label for="paymentDate">Payment Date</label>
+            <input id="paymentDate" type="date" required>
+          </div>
+        </div>
+        <div class="dashboard-field">
+          <label for="paymentMethod">Payment Method</label>
+          <select id="paymentMethod">
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="cheque">Cheque</option>
+          </select>
+        </div>
+        <div class="dashboard-field">
+          <label for="paymentNotes">Notes (optional)</label>
+          <textarea id="paymentNotes" rows="2" maxlength="255"></textarea>
+        </div>
+        <p id="recordPaymentStatus" class="dashboard-payment-status" role="status"></p>
+      </div>
+      <footer class="dashboard-modal-footer">
+        <button type="button" class="dashboard-button dashboard-button-secondary" onclick="closeRecordPaymentModal()">Cancel</button>
+        <button type="submit" class="dashboard-button dashboard-button-primary" id="submitRecordPayment">Record Payment</button>
+      </footer>
+    </form>
+  </section>
+</div>
+
 <script>
 const ctx = document.getElementById('hourlyChart').getContext('2d');
 
@@ -335,5 +391,6 @@ setInterval(updateGreeting, 60000);
 </script>
 
 <script src="/static/js/price_widget.js"></script>
+<script src="/static/js/dashboard_payment.js?v=20261204-record-payment"></script>
 </body>
 </html>

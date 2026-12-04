@@ -1113,6 +1113,9 @@ function openFinalScreen() {
   document.getElementById('billDiscountValue').value      = '';
   document.getElementById('initialPaymentAmount').value   = '';
   document.getElementById('initialPaymentMethod').value   = 'cash';
+  const paymentDateInput = document.getElementById('initialPaymentDate');
+  paymentDateInput.value = document.getElementById('billDate').value ||
+    paymentDateInput.value || localDateISO();
 
   document.getElementById('step1').style.display = 'none';
   document.getElementById('step2').style.display = 'block';
@@ -1167,6 +1170,10 @@ async function saveBill() {
   // Read optional bill date; send as ISO string or null
   const billDateInput = document.getElementById('billDate');
   const billDate = billDateInput && billDateInput.value ? billDateInput.value : null;
+  const paymentDateInput = document.getElementById('initialPaymentDate');
+  const paymentDate = paymentDateInput && paymentDateInput.value
+    ? paymentDateInput.value
+    : billDate;
 
   const payload = {
     customer_id:      selectedCustomerId || null,
@@ -1212,6 +1219,7 @@ async function saveBill() {
           customer_id: data.customer_id,
           amount: initialPaymentAmount,
           method: initialPaymentMethod,
+          payment_datetime: paymentDate ? `${paymentDate}T12:00:00` : null,
           notes: `Initial payment for bill #${savedBillId}`
         })
       });
@@ -1253,6 +1261,7 @@ function resetForm() {
   if (billDateInput) billDateInput.value = '';
   document.getElementById('initialPaymentAmount').value = '';
   document.getElementById('initialPaymentMethod').value = 'cash';
+  document.getElementById('initialPaymentDate').value = '';
 
   const fields  = document.getElementById('customerFields');
   const chevron = document.getElementById('customerChevron');
@@ -1291,6 +1300,13 @@ function setStep(n) {
 function fmtNum(n) {
   const num = parseFloat(n) || 0;
   return num.toFixed(2);
+}
+
+function localDateISO(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 function escHtml(str) {
